@@ -137,3 +137,16 @@ resource "aws_security_group" "endpoint_sg" {
     cidr_blocks = [aws_vpc.private_vpc.cidr_block]
   }
 }
+
+# Outputs: Key identifiers for our Private Connectivity Hub
+output "nat_gateway_public_ip" {
+  value = aws_eip.nat_eip.public_ip
+}
+
+output "s3_gateway_id" {
+  value = aws_vpc_endpoint.s3_gateway.id
+}
+
+output "ec2_interface_id" {
+  value = aws_vpc_endpoint.ec2_interface.id
+}
