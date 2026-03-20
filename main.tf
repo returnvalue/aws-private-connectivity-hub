@@ -100,3 +100,40 @@ resource "aws_route_table_association" "private_assoc" {
   subnet_id      = aws_subnet.private_subnet.id
   route_table_id = aws_route_table.private_rt.id
 }
+
+# S3 Gateway Endpoint: Secure access to S3 without internet/NAT
+resource "aws_vpc_endpoint" "s3_gateway" {
+  vpc_id            = aws_vpc.private_vpc.id
+  service_name      = "com.amazonaws.us-east-1.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.private_rt.id]
+
+  tags = { Name = "s3-gateway-endpoint" }
+}
+
+# EC2 Interface Endpoint (PrivateLink): Secure access to EC2 API
+resource "aws_vpc_endpoint" "ec2_interface" {
+  vpc_id              = aws_vpc.private_vpc.id
+  service_name        = "com.amazonaws.us-east-1.ec2"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = [aws_subnet.private_subnet.id]
+  private_dns_enabled = true
+
+  security_group_ids = [aws_security_group.endpoint_sg.id]
+
+  tags = { Name = "ec2-interface-endpoint" }
+}
+
+# Security Group for Interface Endpoints: Allows HTTPS from within the VPC
+resource "aws_security_group" "endpoint_sg" {
+  name        = "endpoint-sg"
+  description = "Allow inbound HTTPS for VPC endpoints"
+  vpc_id      = aws_vpc.private_vpc.id
+
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.private_vpc.cidr_block]
+  }
+}
